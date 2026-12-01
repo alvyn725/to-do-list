@@ -1,8 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-@layer setup, sidebar, todo-page, critical;
-/*
-priority goes from right(highest) to left (lowest), so critical has highest priority
-*/
+@layer setup, sidebar, todo-page, js-styles;
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); } 
@@ -562,7 +559,9 @@ priority goes from right(highest) to left (lowest), so critical has highest prio
   }
 }
 
-@layer critical {
+@layer pomodoro-timer {}
+
+@layer js-styles {
   .invalid {
     background-color: var(--status-urgent);
     color: var(--text-primary);
@@ -571,5 +570,25 @@ priority goes from right(highest) to left (lowest), so critical has highest prio
 
   .invalid::placeholder {
     color: var(--text-primary);
+  }
+
+  .active-tab {
+    background-color: var(--accent);
+    color: var(--bg-canvas);
+    outline-width: 2px;
+    outline-style: solid;
+    outline-offset: -2px;
+    outline-color: transparent;
+    transition: all 0.15s;
+  }
+
+  .active-tab:hover {
+    outline-color: var(--accent);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .hidden {
+    display: none;
   }
 }

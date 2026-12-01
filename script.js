@@ -8,20 +8,32 @@ const dueDateInputElement = document.querySelector('.js-due-date-input');
 const doDateInputElement = document.querySelector('.js-do-date-input');
 const notesInputElement = document.querySelector('.js-notes-input');
 
-function getOffsetDateString(daysOffset = 0) {
-  const date = new Date();
-  date.setDate(date.getDate() + daysOffset);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const formatted = `${year}-${month}-${day}`;
-  return inputCheckDates(formatted) ? formatted : '';
+const todoListButtonElement = document.querySelector('.js-to-do-button');
+const pomodoroTimerButtonElement = document.querySelector('.js-pomodoro-timer-button');
+const leaderboardButtonElement = document.querySelector('.js-leaderboard-button');
+
+const taskListPageElement = document.querySelector('.task-list-area');
+const pomodoroPageElement = document.querySelector('.pomodoro-timer-page');
+const leaderboardPageElement = document.querySelector('.leaderboard-page');
+
+let taskListRaw = [];
+let appDataRaw = {};
+
+try {
+  taskListRaw = JSON.parse(localStorage.getItem('taskList'));
+} catch {
+  taskListRaw = null;
+}
+try {
+  appDataRaw = JSON.parse(localStorage.getItem('appData'));
+} catch {
+  appDataRaw = null;
 }
 
-const savedTasksRaw = localStorage.getItem('taskList');
 let taskList = [];
+let appData = {};
 
-if (savedTasksRaw === null) {
+if (taskListRaw === null) {
   taskList = [
     {
       name: 'Math Paper 2',
@@ -50,19 +62,11 @@ if (savedTasksRaw === null) {
       notes: 'Acids, Bases and Salts review'
     }
   ];
-} else {
-  try {
-    taskList = JSON.parse(savedTasksRaw) || [];
-  } catch {
-    taskList = [];
-  }
-}
-
-if (!Array.isArray(taskList)) {
+} else if (!Array.isArray(taskListRaw)) {
   taskList = [];
 } else {
-  for (let i = taskList.length - 1; i >= 0; i--) {
-    const value = taskList[i];
+  for (let i = taskListRaw.length - 1; i >= 0; i--) {
+    const value = taskListRaw[i];
     if (
       !value ||
       !inputCheckStrings(value.name) ||
@@ -72,13 +76,90 @@ if (!Array.isArray(taskList)) {
       !inputCheckDates(value.doDate) ||
       !inputCheckStrings(value.notes, false)
     ) {
-      deleteTask(i, false);
+      taskListRaw.splice(i, 1);
     }
   }
+  taskList = taskListRaw
+}
+
+if (!appDataRaw) {
+  appData = {theme: 'dark', coins: 0, username: `user`, picture: 'Sample User Information/picture.avif', lastPage: 'todoListPage'};
+} else if (typeof appDataRaw === "object" && !Array.isArray(appDataRaw)) {
+  let isValid = true;
+  if (appDataRaw.theme !== 'dark' && appDataRaw.theme !== 'light') isValid = false;
+  if (typeof appDataRaw.coins !== 'number') isValid = false;
+  if (typeof appDataRaw.username !== 'string' && typeof appDataRaw.username !== 'number') isValid = false;
+  if (!appDataRaw.picture) isValid = false;
+  if (appDataRaw.lastPage !== 'todoListPage' && appDataRaw.lastPage !== 'pomodoroPage' && appDataRaw.lastPage !== 'leaderboardPage') isValid = false;
+
+  if (isValid === true) appData = appDataRaw;
+  if (isValid === false) appData = {theme: 'dark', coins: 0, username: `user`, picture: 'Sample User Information/picture.avif', lastPage: 'todoListPage'};
 }
 
 localStorage.setItem('taskList', JSON.stringify(taskList));
+localStorage.setItem('appData', JSON.stringify(appData));
+activePageRender(appData.lastPage);
+updateSidebar();
 renderToDoList();
+
+function activePageRender(activePage) {
+  if (activePage === "todoListPage") {
+    todoListButtonElement.classList.add('active-tab');
+    pomodoroTimerButtonElement.classList.remove('active-tab');
+    leaderboardButtonElement.classList.remove('active-tab');
+
+    taskListPageElement.classList.remove('hidden');
+    pomodoroPageElement.classList.add('hidden');
+    leaderboardPageElement.classList.add('hidden');
+
+    appData.lastPage = 'todoListPage';
+  }
+
+  if (activePage === "pomodoroPage") {
+    todoListButtonElement.classList.remove('active-tab');
+    pomodoroTimerButtonElement.classList.add('active-tab')
+    leaderboardButtonElement.classList.remove('active-tab');
+
+    taskListPageElement.classList.add('hidden');
+    pomodoroPageElement.classList.remove('hidden');
+    leaderboardPageElement.classList.add('hidden');
+
+    appData.lastPage = 'pomodoroPage';
+  }
+
+  if (activePage === "leaderboardPage") {
+    todoListButtonElement.classList.remove('active-tab');
+    pomodoroTimerButtonElement.classList.remove('active-tab');
+    leaderboardButtonElement.classList.add('active-tab');
+
+    taskListPageElement.classList.add('hidden');
+    pomodoroPageElement.classList.add('hidden');
+    leaderboardPageElement.classList.remove('hidden');
+
+    appData.lastPage = 'leaderboardPage';
+  }
+  localStorage.setItem('appData', JSON.stringify(appData));
+}
+
+function updateSidebar() {
+  const coinsCountElement = document.querySelector('.js-coin-count');
+  const profileImageElement = document.querySelector('.js-user-profile-picture');
+  const usernameElement = document.querySelector('.js-username');
+
+  coinsCountElement.textContent = `${appData.coins} coins`
+  profileImageElement.setAttribute('src', appData.picture);
+  usernameElement.textContent = appData.username
+}
+
+function getOffsetDateString(daysOffset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + daysOffset);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const formatted = `${year}-${month}-${day}`;
+  return inputCheckDates(formatted) ? formatted : '';
+}
 
 function addTask(payload) {
   taskList.push(payload);
@@ -394,4 +475,16 @@ document.body.querySelector('.input-row').addEventListener('keydown', (event) =>
 
 addButtonElement.addEventListener('click', () => {
   validateInformation();
+});
+
+todoListButtonElement.addEventListener('click', () => {
+  activePageRender('todoListPage')
+});
+
+pomodoroTimerButtonElement.addEventListener('click', () => {
+  activePageRender('pomodoroPage')
+});
+
+leaderboardButtonElement.addEventListener('click', () => {
+  activePageRender('leaderboardPage')
 });
