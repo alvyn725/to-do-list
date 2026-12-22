@@ -4,6 +4,7 @@
     <title>To Do List</title>
     <link rel="stylesheet" href="styles.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body>
     <div class="layout">
@@ -21,6 +22,22 @@
           <button class="account-settings">
             <img class="user-profile-picture js-user-profile-picture" src="Sample User Information/picture.avif">
             <p class="username js-username">SIDEBAR IN PROGRESS</p>
+            <div id="g_id_onload"
+              data-client_id="490404766279-vu81qggoiepee9d1e77m23acsiqtitgj.apps.googleusercontent.com"
+              data-context="signin"
+              data-ux_mode="popup"
+              data-callback="googleSignin"
+              data-auto_prompt="false">
+            </div>
+      
+            <div class="g_id_signin"
+              data-type="standard"
+              data-shape="rectangle"
+              data-theme="filled_black"
+              data-text="signin_with"
+              data-size="large"
+              data-logo_alignment="left">
+            </div>
           </button>
         </div>
       </div>

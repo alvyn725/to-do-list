@@ -19,6 +19,8 @@ const leaderboardPageElement = document.querySelector('.leaderboard-page');
 let taskListRaw = [];
 let appDataRaw = {};
 
+const apiBase = '';
+
 try {
   taskListRaw = JSON.parse(localStorage.getItem('taskList'));
 } catch {
@@ -149,6 +151,18 @@ function updateSidebar() {
   coinsCountElement.textContent = `${appData.coins} coins`
   profileImageElement.setAttribute('src', appData.picture);
   usernameElement.textContent = appData.username
+}
+
+async function googleSignin(response) {
+  const token = response.credential;
+  const body = JSON.stringify({token: token});
+  const res = 
+  await fetch(apiBase + '/auth/googleToken', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: body
+  })
+  let data = await res.json()
 }
 
 function getOffsetDateString(daysOffset = 0) {
@@ -488,3 +502,4 @@ pomodoroTimerButtonElement.addEventListener('click', () => {
 leaderboardButtonElement.addEventListener('click', () => {
   activePageRender('leaderboardPage')
 });
+
