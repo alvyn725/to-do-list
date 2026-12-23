@@ -17,3 +17,4 @@ const allowedEntries = {
   dueDate: {type: "date", required: false},
   notes: {type: "string", required: false, maxLength: 300}
 }
+
