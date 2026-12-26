@@ -1,7 +1,37 @@
-cardTesting.css
-cardTesting.html
-.DS_Store
-.env
+# Dependencies
 node_modules/
-dist/
+.pnp/
+.pnp.*
 
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build & generated output
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# Prisma (if using local SQLite or generated client artifacts)
+prisma/*.db
+prisma/*.db-journal
+src/generated/
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

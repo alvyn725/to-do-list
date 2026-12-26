@@ -16,96 +16,181 @@ const taskListPageElement = document.querySelector('.task-list-area');
 const pomodoroPageElement = document.querySelector('.pomodoro-timer-page');
 const leaderboardPageElement = document.querySelector('.leaderboard-page');
 
-let taskListRaw = [];
-let appDataRaw = {};
+const googleSigninMobileElement = document.querySelector('.js-google-button')
+const googleSigninDesktopElement = document.querySelector('.js-google-button')
+
 
 const apiBase = '';
+let isSignedIn = false;
 
-try {
-  taskListRaw = JSON.parse(localStorage.getItem('taskList'));
-} catch {
-  taskListRaw = null;
-}
-try {
-  appDataRaw = JSON.parse(localStorage.getItem('appData'));
-} catch {
-  appDataRaw = null;
-}
+let taskListRaw = [];
+let appDataRaw = {};
 
 let taskList = [];
 let appData = {};
 
-if (taskListRaw === null) {
-  taskList = [
-    {
-      name: 'Math Paper 2',
-      status: 'Not Started',
-      subject: 'Math',
-      doDate: getOffsetDateString(0),  
-      dueDate: getOffsetDateString(1),  
-      notes: 'Timed Practice: 1 hour 15 minutes'
-    },
-
-    {
-      name: 'English Situational Writing Draft',
-      status: 'In Progress',
-      subject: 'English',
-      doDate: getOffsetDateString(-1),
-      dueDate: getOffsetDateString(2), 
-      notes: 'Check tone and word count (250 to 350 words)'
-    },
-
-    {
-      name: 'Science Chemistry Worksheet',
-      status: 'Not Started',
-      subject: 'Science',
-      doDate: getOffsetDateString(0),
-      dueDate: getOffsetDateString(0), 
-      notes: 'Acids, Bases and Salts review'
+async function getTasks() {
+  try {
+    const res = await fetch('/app/todos', {
+      method: "GET",
+      credentials: "include"
+    })
+    
+    if (!res.ok) {
+      throw new Error (`Error: ${res.status}`)
     }
-  ];
-} else if (!Array.isArray(taskListRaw)) {
-  taskList = [];
-} else {
-  for (let i = taskListRaw.length - 1; i >= 0; i--) {
-    const value = taskListRaw[i];
-    if (
-      !value ||
-      !inputCheckStrings(value.name) ||
-      !inputCheckDropdown(statusInputElement, value.status) ||
-      !inputCheckDropdown(subjectInputElement, value.subject) ||
-      !inputCheckDates(value.dueDate) ||
-      !inputCheckDates(value.doDate) ||
-      !inputCheckStrings(value.notes, false)
-    ) {
-      taskListRaw.splice(i, 1);
+
+    const data = await res.json();
+    taskListRaw = data.tasks;
+    if (!Array.isArray(taskListRaw)) {
+      throw new Error ('Server sent malformed data')
+    }
+    taskList = taskListRaw
+    return true;
+  } catch (err) {
+    try {
+      taskListRaw = JSON.parse(localStorage.getItem('taskList'));
+      if (!taskListRaw) {
+        throw new Error ('No such item in localStorage')
+      } else if (!Array.isArray(taskListRaw)) {
+        throw new Error ('localStorage copy malformed')
+      } else {
+        for (let i = taskListRaw.length - 1; i >= 0; i--) {
+          const value = taskListRaw[i];
+          if (
+            !value ||
+            !inputCheckStrings(value.name) ||
+            !inputCheckDropdown(statusInputElement, value.status) ||
+            !inputCheckDropdown(subjectInputElement, value.subject) ||
+            !inputCheckDates(value.dueDate) ||
+            !inputCheckDates(value.doDate) ||
+            !inputCheckStrings(value.notes, false)
+          ) {
+            taskListRaw.splice(i, 1);
+          }
+        }
+        taskList = taskListRaw
+        return true
+      }
+    } catch (err) {
+      console.log("Failed to load tasks from server and localStorage:", err);
+      taskList = []
+      return true
     }
   }
-  taskList = taskListRaw
 }
 
-if (!appDataRaw) {
-  appData = {theme: 'dark', coins: 0, username: `user`, picture: 'Sample User Information/picture.avif', lastPage: 'todoListPage'};
-} else if (typeof appDataRaw === "object" && !Array.isArray(appDataRaw)) {
-  let isValid = true;
-  if (appDataRaw.theme !== 'dark' && appDataRaw.theme !== 'light') isValid = false;
-  if (typeof appDataRaw.coins !== 'number') isValid = false;
-  if (typeof appDataRaw.username !== 'string' && typeof appDataRaw.username !== 'number') isValid = false;
-  if (!appDataRaw.picture) isValid = false;
-  if (appDataRaw.lastPage !== 'todoListPage' && appDataRaw.lastPage !== 'pomodoroPage' && appDataRaw.lastPage !== 'leaderboardPage') isValid = false;
+async function getAppdata() {
+  const defaultAppData = {
+    theme: 1,
+    coins: 0,
+    username: 'user',
+    userPicture: 'defaultGuestPic.jpg',
+    lastPage: 1
+  };
+  
+  
+  function validateAndSetAppData(raw) {
+    if (!raw.userPicture) raw.userPicture = 'defaultGuestPic.jpg'
 
-  if (isValid === true) appData = appDataRaw;
-  if (isValid === false) appData = {theme: 'dark', coins: 0, username: `user`, picture: 'Sample User Information/picture.avif', lastPage: 'todoListPage'};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      appData = defaultAppData
+      return false;
+    }
+  
+    let isValid = true;
+    if (raw.theme !== 1 && raw.theme !== 0) isValid = false;
+    if (typeof raw.coins !== 'number' || Number.isNaN(raw.coins)) isValid = false;
+    if (typeof raw.username !== 'string' && typeof raw.username !== 'number') isValid = false;
+    if (typeof raw.userPicture !== 'string' || !raw.userPicture) isValid = false;
+    if (raw.lastPage !== 1 && raw.lastPage !== 2 && raw.lastPage !== 3) isValid = false;
+    if (isValid) {
+      appData = raw;
+      return true;
+    } else {
+      appData = defaultAppData;
+      return false;
+    }
+  }
+
+  try {
+    const res = await fetch('/app/profile', {
+      method: "GET",
+      credentials: "include"
+    });
+    if (res.status === 401) {
+      return false
+    }
+
+    if (!res.ok) {
+      throw new Error(`Error: ${res.status}`);
+    }
+
+    const data = await res.json();
+    appDataRaw = data.appData;
+    validateAndSetAppData(appDataRaw);
+    return true; // Signed in (server succeeded)
+  } catch (err) {
+    try {
+      appDataRaw = JSON.parse(localStorage.getItem('appData'));
+      const appDataValid = validateAndSetAppData(appDataRaw?.appData ?? appDataRaw);
+      if (!appDataValid) throw new Error(`Error: localStorage error`);
+      return false
+    } catch (storageErr) {
+      console.log("Failed to load appData from server and localStorage:", storageErr);
+      appData = defaultAppData;
+      return false; // Offline / signed out
+    }
+  }
 }
 
-localStorage.setItem('taskList', JSON.stringify(taskList));
-localStorage.setItem('appData', JSON.stringify(appData));
-activePageRender(appData.lastPage);
-updateSidebar();
-renderToDoList();
+
+async function init() {
+  isSignedIn = await getAppdata();
+  if (isSignedIn === true && appData.guestSecret) {isSignedIn = false}
+
+  if (isSignedIn) {
+    googleSigninMobileElement.classList.add('hidden');
+    googleSigninDesktopElement.classList.add('hidden');
+    document.querySelector('.js-unsaved-mobile').classList.add('hidden');
+    document.querySelector('.js-unsaved-desktop').classList.add('hidden');
+  } else {
+    googleSigninMobileElement.classList.remove('hidden');
+    googleSigninDesktopElement.classList.remove('hidden');
+    document.querySelector('.js-unsaved-mobile').classList.remove('hidden');
+    document.querySelector('.js-unsaved-desktop').classList.remove('hidden');
+    let guestSecret = localStorage.getItem('guestSecret');
+    if (!guestSecret) guestSecret = null
+    const res = await fetch('/auth/guest', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({'guestSecret': guestSecret })
+    })
+
+    if (!res.ok) return false
+    const data = await res.json()
+    guestSecret = data.guestSecret;
+    localStorage.setItem('guestSecret', guestSecret)
+  }
+
+  await getTasks();
+  await getAppdata()
+  updateLocalStorage();
+  updateSidebar();
+  activePageRender(appData.lastPage);
+  renderToDoList();
+}
+
+function updateLocalStorage() {
+  localStorage.setItem('taskList', JSON.stringify(taskList));
+  localStorage.setItem('appData', JSON.stringify(appData));
+}
+
+init()
 
 function activePageRender(activePage) {
-  if (activePage === "todoListPage") {
+  if (activePage === 1) {
     todoListButtonElement.classList.add('active-tab');
     pomodoroTimerButtonElement.classList.remove('active-tab');
     leaderboardButtonElement.classList.remove('active-tab');
@@ -114,10 +199,10 @@ function activePageRender(activePage) {
     pomodoroPageElement.classList.add('hidden');
     leaderboardPageElement.classList.add('hidden');
 
-    appData.lastPage = 'todoListPage';
+    appData.lastPage = 1;
   }
 
-  if (activePage === "pomodoroPage") {
+  if (activePage === 2) {
     todoListButtonElement.classList.remove('active-tab');
     pomodoroTimerButtonElement.classList.add('active-tab')
     leaderboardButtonElement.classList.remove('active-tab');
@@ -126,10 +211,10 @@ function activePageRender(activePage) {
     pomodoroPageElement.classList.remove('hidden');
     leaderboardPageElement.classList.add('hidden');
 
-    appData.lastPage = 'pomodoroPage';
+    appData.lastPage = 2;
   }
 
-  if (activePage === "leaderboardPage") {
+  if (activePage === 3) {
     todoListButtonElement.classList.remove('active-tab');
     pomodoroTimerButtonElement.classList.remove('active-tab');
     leaderboardButtonElement.classList.add('active-tab');
@@ -138,7 +223,7 @@ function activePageRender(activePage) {
     pomodoroPageElement.classList.add('hidden');
     leaderboardPageElement.classList.remove('hidden');
 
-    appData.lastPage = 'leaderboardPage';
+    appData.lastPage = 3;
   }
   localStorage.setItem('appData', JSON.stringify(appData));
 }
@@ -149,7 +234,7 @@ function updateSidebar() {
   const usernameElement = document.querySelector('.js-username');
 
   coinsCountElement.textContent = `${appData.coins} coins`
-  profileImageElement.setAttribute('src', appData.picture);
+  profileImageElement.setAttribute('src', appData.userPicture);
   usernameElement.textContent = appData.username
 }
 
@@ -160,9 +245,12 @@ async function googleSignin(response) {
   await fetch(apiBase + '/auth/googleToken', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
+    credentials: 'include',
     body: body
   })
+  if (!res.ok) return;
   let data = await res.json()
+  await init();
 }
 
 function getOffsetDateString(daysOffset = 0) {
@@ -175,8 +263,18 @@ function getOffsetDateString(daysOffset = 0) {
   return inputCheckDates(formatted) ? formatted : '';
 }
 
-function addTask(payload) {
-  taskList.push(payload);
+async function addTask(payload) {
+  const res = await fetch(apiBase + "/app/todos", {
+    method: 'POST',
+    headers: {"Content-Type": "application/json"},
+    credentials: "include",
+    body: JSON.stringify({task: payload})
+  })
+  if (!res.ok) return;
+  const data = await res.json();
+  const taskAdded = data?.task ?? data;
+  taskList.push(taskAdded);
+  updateLocalStorage();
   renderToDoList();
 }
 
@@ -325,13 +423,15 @@ function attachListeners() {
       }
     });
 
-    textElement.addEventListener('change', () => {
+    textElement.addEventListener('change',async () => {
       const newInput = textElement.value;
       const isRequired = fieldName === 'name';
 
       if (inputCheckStrings(newInput, isRequired)) {
-        taskList[index][fieldName] = newInput.trim();
-        renderToDoList();
+        const serverUpdated = await updateTasks(taskList[index], fieldName, newInput)
+        if (!serverUpdated) {
+          return
+        }
       } else {
         textElement.classList.add('invalid');
       }
@@ -339,14 +439,16 @@ function attachListeners() {
   });
 
   document.querySelectorAll('.js-date-update').forEach((dateElement) => {
-    dateElement.addEventListener('change', () => {
+    dateElement.addEventListener('change', async () => {
       const fieldName = dateElement.dataset.field;
       const index = Number(dateElement.dataset.index);
       const newInput = dateElement.value;
 
       if (inputCheckDates(newInput)) {
-        taskList[index][fieldName] = newInput;
-        renderToDoList();
+        const serverUpdated = await updateTasks(taskList[index], fieldName, newInput)
+        if (!serverUpdated) {
+          return
+        }
       } else {
         dateElement.classList.add('invalid');
       }
@@ -354,19 +456,51 @@ function attachListeners() {
   });
 
   document.querySelectorAll('.js-dropdown-update').forEach((dropdownElement) => {
-    dropdownElement.addEventListener('change', () => {
+    dropdownElement.addEventListener('change', async () => {
       const fieldName = dropdownElement.dataset.field;
       const index = Number(dropdownElement.dataset.index);
       const newInput = dropdownElement.value;
 
       if (inputCheckDropdown(dropdownElement, newInput)) {
-        taskList[index][fieldName] = newInput;
-        renderToDoList();
+        const serverUpdated = await updateTasks(taskList[index], fieldName, newInput)
+        if (!serverUpdated) {
+          return
+        }
       } else {
         dropdownElement.classList.add('invalid');
       }
     });
   });
+}
+
+async function updateTasks(task, fieldName, newVal) {
+  const bodyRaw = {task: {id: task.id, name: task.name, subject: task.subject, status: task.status, doDate: task.doDate, dueDate: task.dueDate, notes: task.notes}}
+  bodyRaw.task[fieldName] = newVal
+
+  const body = JSON.stringify(bodyRaw)
+  console.log(body);
+  if (!task) return false;
+  const res = await fetch('/app/todos', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: body
+  })
+  if (!res.ok) return false;
+
+  const data = await res.json()
+  const updatedTask = data.task;
+  if (!updatedTask.id || updatedTask.id !== task.id) return false
+
+  for (let i = 0; i < taskList.length; i++) {
+    if (taskList[i].id === updatedTask.id) {
+      taskList[i] = updatedTask;
+      break;
+    }
+  }
+  updateLocalStorage();
+  renderToDoList();
+  return true;
 }
 
 function inputCheckStrings(input, isRequired = true) {
@@ -378,7 +512,8 @@ function inputCheckStrings(input, isRequired = true) {
 
 function inputCheckDates(input) {
   if (typeof input !== 'string') return false;
-  if (isNaN(Date.parse(input)) && input.trim() !== '') return false;
+  if (input.trim() === '') return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input) || isNaN(Date.parse(input))) return false;
   return true;
 }
 
@@ -465,13 +600,33 @@ function validateInformation() {
   notesInputElement.value = '';
 }
 
-function deleteTask(index, renderUpdate) {
-  taskList.splice(index, 1);
-  localStorage.setItem('taskList', JSON.stringify(taskList));
+async function deleteTask(index, renderUpdate) {
+  const taskId = taskList[index].id
+  const res = await fetch('/app/todos', {
+    method: "DELETE",
+    headers: {"Content-Type": "application/json"},
+    credentials: 'include',
+    body: JSON.stringify({taskId})
+  })
+  if (!res.ok) {return false}
+  const resJson = await res.json()
+  if (resJson.message !== 'Deleted') {
+    console.log('Server failed to delete')
+    return false
+  } 
 
+  for (let i = 0; i < taskList.length; i++) {
+    if (taskList[i].id === taskId) {
+      taskList.splice(i, 1);
+      break;
+    }
+  }
+
+  updateLocalStorage();
   if (renderUpdate) {
     renderToDoList();
   }
+  return true
 }
 
 function getLocalOSDateString() {
@@ -492,14 +647,13 @@ addButtonElement.addEventListener('click', () => {
 });
 
 todoListButtonElement.addEventListener('click', () => {
-  activePageRender('todoListPage')
+  activePageRender(1)
 });
 
 pomodoroTimerButtonElement.addEventListener('click', () => {
-  activePageRender('pomodoroPage')
+  activePageRender(2)
 });
 
 leaderboardButtonElement.addEventListener('click', () => {
-  activePageRender('leaderboardPage')
+  activePageRender(3)
 });
-

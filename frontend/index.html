@@ -20,28 +20,51 @@
             <p class="coin-count js-coin-count">1024 coins</p>
           </div>
           <button class="account-settings">
-            <img class="user-profile-picture js-user-profile-picture" src="Sample User Information/picture.avif">
-            <p class="username js-username">SIDEBAR IN PROGRESS</p>
+            <img class="user-profile-picture js-user-profile-picture" referrerpolicy="no-referrer" src="Sample User Information/picture.avif">
+            <p class="username js-username">username</p>
           </button>
-          <div class="google-button-wrapper">
+          <div class="google-button-wrapper-desktop js-google-button">
             <div id="g_id_onload"
-            data-client_id="490404766279-vu81qggoiepee9d1e77m23acsiqtitgj.apps.googleusercontent.com"
-            data-context="signin"
-            data-ux_mode="popup"
-            data-callback="googleSignin"
-            data-auto_prompt="false">
-          </div>
+              data-client_id="490404766279-vu81qggoiepee9d1e77m23acsiqtitgj.apps.googleusercontent.com"
+              data-context="signin"
+              data-ux_mode="popup"
+              data-callback="googleSignin"
+              data-auto_prompt="false">
+            </div>
   
-          <div class="g_id_signin"
-            data-type="standard"
-            data-shape="pill"
-            data-theme="filled_blue"
-            data-text="continue_with"
-            data-size="large"
-            data-logo_alignment="left"
-          >
+            <div class="g_id_signin"
+              data-type="standard"
+              data-shape="rectangle"
+              data-theme="filled_black"
+              data-text="continue_with"
+              data-size="medium"
+              data-logo_alignment="left"
+              data-width="250"
+            >
+            </div>
           </div>
+          <div class="google-button-wrapper-mobile js-google-button">
+            <div id="g_id_onload"
+              data-client_id="490404766279-vu81qggoiepee9d1e77m23acsiqtitgj.apps.googleusercontent.com"
+              data-context="signin"
+              data-ux_mode="popup"
+              data-callback="googleSignin"
+              data-auto_prompt="false">
+            </div>
+  
+            <div class="g_id_signin"
+              data-type="icon"
+              data-shape="rectangle"
+              data-theme="filled_black"
+              data-text="continue_with"
+              data-size="medium"
+              data-logo_alignment="left"
+              data-width="500"
+            >
+            </div>
+            <p class="js-unsaved-mobile unsaved-mobile">Saved locally only. Sign in with Google to sync.</p>
           </div>
+          <p class="js-unsaved-desktop unsaved-desktop">Saved locally only. Sign in with Google to sync.</p>
         </div>
       </div>
       <div class="task-list-area hidden">

@@ -23,7 +23,6 @@
 
   :root {
     color-scheme: dark;
-
     --bg-recessed: #111317;
     --bg-canvas: #181A1F;
     --bg-surface: #20232A;
@@ -177,6 +176,16 @@
     text-overflow: ellipsis;
   }
 
+  .google-button-wrapper-desktop {
+    display: none;
+  }
+
+  .google-button-wrapper-mobile {
+    display: flex;
+    color-scheme: light;
+    align-items: center;
+  } 
+
   @media (min-width: 768px) {
     .sidebar {
       position: sticky;
@@ -195,6 +204,48 @@
 
     .sidebar-bottom-area {
       grid-template-columns: 1fr;
+    }
+
+    .google-button-wrapper-desktop {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%; /* Forces the wrapper to span the full container so justify-content: center works */
+      background-color: var(--bg-surface);
+      border-radius: 12px;
+      border: none;
+      padding: 0.5rem 0;
+      min-width: 0;
+      cursor: pointer;
+      color-scheme: light;
+    } 
+
+    .google-button-wrapper-mobile {
+      display: none;
+    }
+
+    .unsaved-mobile {
+      display: none;
+    }
+
+    .unsaved-desktop {
+      display: block;
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .unsaved-desktop {
+      display: none;
+    }
+
+    .unsaved-mobile {
+      display: block;
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      white-space: nowrap;
+      padding-left: 0.5rem;
     }
   }
 }

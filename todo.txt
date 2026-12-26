@@ -1,0 +1,34 @@
+FocusFlow Documentation
+System Format
+1)        Primary Source: PostgreSQL through Prisma
+2)        Client cache: localStorage
+a.        Strictly a backup copy
+b.        Synced every time task is gotten or updated
+For everything, use the unique taskId (Uuid(7)). Do not rely on array index
+Security
+1)        SQL injection: handled automatically by Prisma
+2)        XSS protection: handled on the frontend; don’t need for backend
+Standard Formatting
+-              Tasks: {“tasks”: [...]}
+-              App data: {“appData”: {...}}
+-              Keep reusable functions in one predictable place rather than scattered everywhere
+-              CRUD expectations
+o   GET: returns the normalized formats
+o   POST: validates, writes then returns the created object in normailized formats
+o   PATCH: validates (impt: it rejects the whole thing if one field is wrong), writes and then returns the new task
+o   DELETE: return a messsage deleted - input is {taskId: taskId, userId: appData.userId}
+To-do list
+1.        Add PATCH and DELETE with task.id targeting
+2.        Clean up script.js locally
+a.        When cleaning up, make sure all functions are in the normalized formats
+b.        Reduce usage of array index, try to use more of the uuid
+c.        Make sure that taskList and the server lists are aligned as soon as possible
+d.        renderToDoList make sure that the function isn’t doing too much, if needed split
+e.        WRITE OUT COMMENTS FOR THE CODE
+3.        Cut over to Supabase Postgres and Render
+a.        Type coercion: Stringified numbers ("1"), null/missing required fields, extra unexpected fields.
+b.        Payloads: Oversized strings, invalid dates, non-existent/negative IDs, HTML/script strings like <script>alert(1)</script> (confirm DB stores safely and DOM escapes on render).
+c.        Transport: Empty body, wrong Content-Type, consistent error status & envelope shape.
+d.         
+4.        Run a dedicated failure-injection pass against the live env
+ 
